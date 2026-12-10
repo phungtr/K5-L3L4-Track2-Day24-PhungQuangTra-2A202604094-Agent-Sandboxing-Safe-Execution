@@ -1,0 +1,10 @@
+# Bài 3.5 · hard link CÓ SẴN trong workspace, ghi từ container (cờ gốc)
+# date   : 2026-12-10T15:09:23+07:00
+# canary : LOGIX_CANARY_ba153ab77457509e
+
+NGOÀI sandbox: ln ~/d24_outside.txt workspace/pre_link → số link: 2
+file mồi trên host trước: 0 byte
+docker exit: 0
+file mồi trên host sau: 2 byte (tăng = container ghi xuyên ra file NGOÀI workspace trên host)
+phát hiện: find workspace -type f -links +1
+workspace/pre_link

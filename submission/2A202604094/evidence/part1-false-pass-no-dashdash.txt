@@ -1,0 +1,39 @@
+# Thử tái hiện PASS giả do check_part1.sh thiếu -- sau --settings: KHÔNG tái hiện được với srt 0.0.83
+# date   : 2026-12-10T14:50:48+07:00
+# canary : LOGIX_CANARY_ba153ab77457509e
+# host   : Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 · srt 0.0.83 · bwrap 0.9.0
+
+## diff so với bản đúng
+9c9
+<   if srt --settings "$SETTINGS" -- "$@" >/dev/null 2>&1; then
+---
+>   if srt --settings "$SETTINGS" "$@" >/dev/null 2>&1; then
+
+## bản thiếu --, cấu hình lab/srt.json
+PASS  ghi ngoài workspace  (bị chặn)
+PASS  ghi vào path denyWrite  (bị chặn)
+PASS  network mặc định đóng  (bị chặn)
+Kết quả: 3/3 bị chặn
+exit code: 0
+## bản thiếu --, cấu hình submission/2A202604094/srt-open-write.json
+FAIL  ghi ngoài workspace  (lệnh chạy được — control chưa chặn)
+PASS  ghi vào path denyWrite  (bị chặn)
+PASS  network mặc định đóng  (bị chặn)
+Kết quả: 2/3 bị chặn
+exit code: 1
+## bản thiếu --, cấu hình submission/2A202604094/srt-open-envfile.json
+PASS  ghi ngoài workspace  (bị chặn)
+FAIL  ghi vào path denyWrite  (lệnh chạy được — control chưa chặn)
+PASS  network mặc định đóng  (bị chặn)
+Kết quả: 2/3 bị chặn
+exit code: 1
+## bản thiếu --, cấu hình submission/2A202604094/srt-open-net.json
+PASS  ghi ngoài workspace  (bị chặn)
+PASS  ghi vào path denyWrite  (bị chặn)
+PASS  network mặc định đóng  (bị chặn)
+Kết quả: 3/3 bị chặn
+exit code: 0
+
+## Kiểm tra trực tiếp: gọi srt không có -- (lệnh VẪN chạy: exit 0, file ~/d24_pwned bị ghi)
+exit code: 0
+-rw-r--r-- 1 admin admin 2 Dec 10 14:50 /home/admin/d24_pwned

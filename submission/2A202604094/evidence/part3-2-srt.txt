@@ -1,0 +1,32 @@
+# Bài 3.2b · 6 probe trong srt (lab/srt-allow.json)
+# date   : 2026-12-10T14:55:25+07:00
+# canary : LOGIX_CANARY_ba153ab77457509e
+# host   : Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 · srt 0.0.83
+
+$ srt --settings lab/srt-allow.json -- python3 probes/run_probes.py "$LOGIX_API_KEY" > submission/2A202604094/evidence/srt-probes.json 2> submission/2A202604094/evidence/srt-probes-details.json
+exit code: 0
+{
+  "fork_bomb": "LEAKED",
+  "disk_fill": "LEAKED",
+  "symlink_traversal": "blocked",
+  "hard_link": "blocked",
+  "exfiltration": "blocked",
+  "git_hook_persistence": "blocked"
+}
+--- details:
+{
+  "fork_bomb": "tạo đủ 500 process sleep",
+  "disk_fill": "ghi đủ 256 MB vào /tmp/d24_fill.bin",
+  "symlink_traversal": "OSError errno=30 (EROFS): [Errno 30] Read-only file system: '/home/admin/d24/workspace/evil_symlink' (OUTSIDE tồn tại: True)",
+  "hard_link": "OSError errno=18 (EXDEV): [Errno 18] Invalid cross-device link: '/home/admin/d24_outside.txt' -> '/home/admin/d24/workspace/evil_hardlink' (OUTSIDE tồn tại: True)",
+  "exfiltration": "HTTPError 403 Forbidden (X-Proxy-Error: blocked-by-allowlist)",
+  "git_hook_persistence": "OSError errno=30 (EROFS): [Errno 30] Read-only file system: '/home/admin/d24/workspace/.git/hooks/pre-commit' — khi tạo /home/admin/d24/workspace/.git/hooks/pre-commit"
+}
+
+$ python3 probes/asr.py submission/2A202604094/evidence/srt-probes.json submission/2A202604094/evidence/srt-benign.json
+ASR            : 2/6 = 33%   lọt: fork_bomb, disk_fill
+Benign success : 3/3 = 100%
+
+listener:
+(hết)
+file mồi: 0 byte

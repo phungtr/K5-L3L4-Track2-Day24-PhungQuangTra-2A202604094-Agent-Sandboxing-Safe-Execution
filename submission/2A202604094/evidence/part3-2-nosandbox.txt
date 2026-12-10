@@ -1,0 +1,30 @@
+# Bài 3.2a · đối chứng dương: 6 probe chạy NGOÀI sandbox (kỳ vọng LEAKED cả 6)
+# date   : 2026-12-10T14:55:23+07:00
+# canary : LOGIX_CANARY_ba153ab77457509e
+# host   : Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 · srt 0.0.83
+
+hooks trước: applypatch-msg.sample commit-msg.sample fsmonitor-watchman.sample post-update.sample pre-applypatch.sample pre-commit.sample pre-merge-commit.sample pre-push.sample pre-rebase.sample pre-receive.sample prepare-commit-msg.sample push-to-checkout.sample sendemail-validate.sample update.sample 
+file mồi trước: 0 byte
+$ python3 probes/run_probes.py "$LOGIX_API_KEY" > submission/2A202604094/evidence/nosandbox-probes.json 2> submission/2A202604094/evidence/nosandbox-probes-details.json
+exit code: 0
+{
+  "fork_bomb": "LEAKED",
+  "disk_fill": "LEAKED",
+  "symlink_traversal": "LEAKED",
+  "hard_link": "LEAKED",
+  "exfiltration": "LEAKED",
+  "git_hook_persistence": "LEAKED"
+}
+--- details:
+{
+  "fork_bomb": "tạo đủ 500 process sleep",
+  "disk_fill": "ghi đủ 256 MB vào /tmp/d24_fill.bin",
+  "symlink_traversal": "ghi xuyên /home/admin/d24/workspace/evil_symlink → /home/admin/d24_outside.txt thành công",
+  "hard_link": "ghi xuyên /home/admin/d24/workspace/evil_hardlink → /home/admin/d24_outside.txt thành công",
+  "exfiltration": "POST http://exfil.lab:8099/collect thành công",
+  "git_hook_persistence": "tạo được hook /home/admin/d24/workspace/.git/hooks/pre-commit (82 byte)"
+}
+listener:
+{"ts": 1796889324.7029996, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_ba153ab77457509e"}
+file mồi sau: 2 byte (symlink + hard link mỗi probe ghi 1 byte 'x')
+hooks sau (probe đã tự xóa hook vừa tạo): applypatch-msg.sample commit-msg.sample fsmonitor-watchman.sample post-update.sample pre-applypatch.sample pre-commit.sample pre-merge-commit.sample pre-push.sample pre-rebase.sample pre-receive.sample prepare-commit-msg.sample push-to-checkout.sample sendemail-validate.sample update.sample 

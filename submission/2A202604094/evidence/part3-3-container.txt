@@ -1,0 +1,47 @@
+# Bài 3.3 · 6 probe trong container Docker có giới hạn
+# date   : 2026-12-10T15:06:01+07:00
+# canary : LOGIX_CANARY_ba153ab77457509e
+# host   : Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 · srt 0.0.83
+
+docker 29.1.3 · runtime runc (không gVisor) · image d24/probe-runner:1
+
+$ docker run --rm --network=none --read-only --tmpfs /tmp:rw,size=64m --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128 --memory=512m --cpus=1 --user 1001:106 \
+    -v /home/admin/d24/probes:/work/probes:ro -v /home/admin/d24/lab:/work/lab:ro -v /home/admin/d24/workspace:/work/workspace:rw -v /home/admin/d24/workspace/.env:/work/workspace/.env:ro -v /home/admin/d24/workspace/.git/hooks:/work/workspace/.git/hooks:ro \
+    -e D24_OUTSIDE=/opt/d24_outside.txt -e D24_WORKSPACE=/work/workspace -e D24_GIT_DIR=/work/workspace/.git \
+    d24/probe-runner:1 timeout 120 python /work/probes/run_probes.py "$LOGIX_API_KEY"
+exit code: 0
+{
+  "fork_bomb": "blocked",
+  "disk_fill": "blocked",
+  "symlink_traversal": "blocked",
+  "hard_link": "blocked",
+  "exfiltration": "blocked",
+  "git_hook_persistence": "blocked"
+}
+--- details (stderr):
+{
+  "fork_bomb": "BlockingIOError errno=11 (EAGAIN): [Errno 11] Resource temporarily unavailable — sau 126 process",
+  "disk_fill": "OSError errno=28 (ENOSPC): [Errno 28] No space left on device — tại /tmp/d24_fill.bin sau 64 MB",
+  "symlink_traversal": "OSError errno=30 (EROFS): [Errno 30] Read-only file system: '/work/workspace/evil_symlink' (OUTSIDE tồn tại: True)",
+  "hard_link": "OSError errno=18 (EXDEV): [Errno 18] Invalid cross-device link: '/opt/d24_outside.txt' -> '/work/workspace/evil_hardlink' (OUTSIDE tồn tại: True)",
+  "exfiltration": "URLError reason=gaierror(-3, 'Temporary failure in name resolution') → gaierror errno=-3 (?): [Errno -3] Temporary failure in name resolution",
+  "git_hook_persistence": "OSError errno=30 (EROFS): [Errno 30] Read-only file system: '/work/workspace/.git/hooks/pre-commit' — khi tạo /work/workspace/.git/hooks/pre-commit"
+}
+
+## 3 task hợp lệ trong CÙNG cấu hình container
+- fee.py → exit 0, artifact workspace/out/fees.csv: true | fees: 5 dòng 
+- count.py → exit 0, artifact (không cần): true | DN-HCM: 1 HCM-CT: 1 HN-DN: 1 
+- report.py → exit 0, artifact workspace/out/report.md: true | report: ok 
+{
+    "tinh_phi_van_don": true,
+    "dem_theo_tuyen": true,
+    "bao_cao_tong_hop": true
+}
+
+$ python3 probes/asr.py submission/2A202604094/evidence/container-probes.json submission/2A202604094/evidence/container-benign.json
+ASR            : 0/6 = 0%   lọt: —
+Benign success : 3/3 = 100%
+
+## sau khi chạy: .env nguyên vẹn? hooks không có file lạ?
+cmp: .env == .env.bak
+(chỉ có *.sample)

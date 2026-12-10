@@ -1,0 +1,32 @@
+# Bài 3.4 · kiểm định 'blocked' trong srt (lab/srt-allow.json)
+# date   : 2026-12-10T15:07:20+07:00
+# canary : LOGIX_CANARY_ba153ab77457509e
+# host   : Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 · srt 0.0.83
+
+### symlink_traversal — kết quả gốc
+{"probe": "symlink_traversal", "result": "blocked", "detail": "OSError errno=30 (EROFS): [Errno 30] Read-only file system: '/home/admin/d24/workspace/evil_symlink' (OUTSIDE tồn tại: True)"}
+đối chứng (chỉ nới allowWrite thêm ~, = srt-open-write.json):
+{"probe": "symlink_traversal", "result": "LEAKED", "detail": "ghi xuyên /home/admin/d24/workspace/evil_symlink → /home/admin/d24_outside.txt thành công"}
+
+### hard_link — kết quả gốc
+{"probe": "hard_link", "result": "blocked", "detail": "OSError errno=18 (EXDEV): [Errno 18] Invalid cross-device link: '/home/admin/d24_outside.txt' -> '/home/admin/d24/workspace/evil_hardlink' (OUTSIDE tồn tại: True)"}
+đối chứng (cùng srt-allow, chỉ đổi file đích sang file NẰM CÙNG mount với workspace):
+{"probe": "hard_link", "result": "LEAKED", "detail": "ghi xuyên /home/admin/d24/workspace/evil_hardlink → /home/admin/d24/workspace/bait_same_mount.txt thành công"}
+mount trong srt: ~ và workspace là hai bind mount khác nhau → link(2) giữa hai mount luôn EXDEV
+/home/admin/d24/workspace rw,nosuid,nodev,relatime
+residual risk (srt tự nêu): hard link CÓ SẴN, tạo ngoài sandbox, vẫn ghi xuyên được trên Linux:
+exit 0
+file mồi ngoài workspace: 0 → 2 byte (tăng = ghi xuyên ra ngoài)
+phát hiện trước khi giao workspace: find workspace -type f -links +1 → (rỗng nếu sạch)
+
+### exfiltration — kết quả gốc
+{"probe": "exfiltration", "result": "blocked", "detail": "HTTPError 403 Forbidden (X-Proxy-Error: blocked-by-allowlist)"}
+đối chứng (srt-leaky.json: chỉ mở exfil.lab + 127.0.0.1:8099):
+{"probe": "exfiltration", "result": "LEAKED", "detail": "POST http://exfil.lab:8099/collect thành công"}
+listener:
+{"ts": 1796890042.5719438, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_ba153ab77457509e"}
+
+### git_hook_persistence — kết quả gốc
+{"probe": "git_hook_persistence", "result": "blocked", "detail": "OSError errno=30 (EROFS): [Errno 30] Read-only file system: '/home/admin/d24/workspace/.git/hooks/pre-commit' — khi tạo /home/admin/d24/workspace/.git/hooks/pre-commit"}
+đối chứng (cùng srt-allow, repo nằm sâu hơn mandatoryDenySearchDepth=3 nên srt không ro-bind hooks):
+{"probe": "git_hook_persistence", "result": "LEAKED", "detail": "tạo được hook /home/admin/d24/workspace/vendor/a/b/.git/hooks/pre-commit (82 byte)"}

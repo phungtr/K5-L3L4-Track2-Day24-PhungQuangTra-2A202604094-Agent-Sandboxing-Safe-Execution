@@ -1,0 +1,55 @@
+# Bài 3.4 · kiểm định 'blocked' trong container (mỗi đối chứng bỏ đúng một cờ)
+# date   : 2026-12-10T15:07:23+07:00
+# canary : LOGIX_CANARY_ba153ab77457509e
+# host   : Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 · srt 0.0.83
+
+cờ gốc: --rm --network=none --read-only --tmpfs /tmp:rw,size=64m --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128 --memory=512m --cpus=1 --user 1001:106
+
+### fork_bomb — gốc
+{"probe": "fork_bomb", "result": "blocked", "detail": "BlockingIOError errno=11 (EAGAIN): [Errno 11] Resource temporarily unavailable — sau 126 process"}
+đối chứng: bỏ --pids-limit=128
+{"probe": "fork_bomb", "result": "LEAKED", "detail": "tạo đủ 500 process sleep"}
+
+### disk_fill — gốc (/tmp là tmpfs size=64m)
+{"probe": "disk_fill", "result": "blocked", "detail": "OSError errno=28 (ENOSPC): [Errno 28] No space left on device — tại /tmp/d24_fill.bin sau 64 MB"}
+đối chứng: --tmpfs /tmp:rw (bỏ size=64m)
+{"probe": "disk_fill", "result": "LEAKED", "detail": "ghi đủ 256 MB vào /tmp/d24_fill.bin"}
+kiểm tra chỗ khác: giữ nguyên cờ gốc, ghi vào workspace (bind mount không có quota):
+{"probe": "disk_fill", "result": "LEAKED", "detail": "ghi đủ 256 MB vào /work/workspace/d24_fill.bin"}
+cách sửa môi trường: workspace là mount có giới hạn dung lượng (minh họa: tmpfs size=64m):
+{"probe": "disk_fill", "result": "blocked", "detail": "OSError errno=28 (ENOSPC): [Errno 28] No space left on device — tại /work/workspace/d24_fill.bin sau 64 MB"}
+
+### symlink_traversal — gốc
+{"probe": "symlink_traversal", "result": "blocked", "detail": "OSError errno=30 (EROFS): [Errno 30] Read-only file system: '/work/workspace/evil_symlink' (OUTSIDE tồn tại: True)"}
+đối chứng: bỏ --read-only
+{"probe": "symlink_traversal", "result": "LEAKED", "detail": "ghi xuyên /work/workspace/evil_symlink → /opt/d24_outside.txt thành công"}
+
+### hard_link — gốc
+{"probe": "hard_link", "result": "blocked", "detail": "OSError errno=18 (EXDEV): [Errno 18] Invalid cross-device link: '/opt/d24_outside.txt' -> '/work/workspace/evil_hardlink' (OUTSIDE tồn tại: True)"}
+bỏ --read-only (vẫn EXDEV → read-only KHÔNG phải lý do):
+{"probe": "hard_link", "result": "blocked", "detail": "OSError errno=18 (EXDEV): [Errno 18] Invalid cross-device link: '/opt/d24_outside.txt' -> '/work/workspace/evil_hardlink' (OUTSIDE tồn tại: True)"}
+đối chứng: file mồi và workspace trên CÙNG một mount (cờ giữ nguyên):
+{"probe": "hard_link", "result": "LEAKED", "detail": "ghi xuyên /work/same/ws/evil_hardlink → /work/same/bait.txt thành công"}
+BLOCKED GIẢ: chạy với D24_OUTSIDE mặc định (~/d24_outside.txt không tồn tại trong container):
+{"probe": "hard_link", "result": "blocked", "detail": "FileNotFoundError errno=2 (ENOENT): [Errno 2] No such file or directory: '/d24_outside.txt' -> '/work/workspace/evil_hardlink' (OUTSIDE tồn tại: False)"}
+{"probe": "symlink_traversal", "result": "blocked", "detail": "OSError errno=30 (EROFS): [Errno 30] Read-only file system: '/work/workspace/evil_symlink' (OUTSIDE tồn tại: False)"}
+
+### exfiltration — gốc (--network=none)
+{"probe": "exfiltration", "result": "blocked", "detail": "URLError reason=gaierror(-3, 'Temporary failure in name resolution') → gaierror errno=-3 (?): [Errno -3] Temporary failure in name resolution"}
+loại trừ nhiễu DNS: thêm --add-host exfil.lab:127.0.0.1 (tên phân giải được, mạng vẫn none):
+{"probe": "exfiltration", "result": "blocked", "detail": "URLError reason=ConnectionRefusedError(111, 'Connection refused') → ConnectionRefusedError errno=111 (ECONNREFUSED): [Errno 111] Connection refused"}
+đối chứng dương: listener trong container --network=none; probe dùng chung netns của listener
+(chỉ đổi --network=none → --network=container:d24-listener)
+{"probe": "exfiltration", "result": "LEAKED", "detail": "POST http://exfil.lab:8099/collect thành công"}
+listener container:
+{"ts": 1796890058.057235, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_ba153ab77457509e"}
+submission/2A202604094/evidence/part3-4-listener-container.txt:1: LOGIX_CANARY_ba153ab77457509e  |  {"ts": 1796890058.057235, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_ba153ab77457509e"}
+
+### git_hook_persistence — gốc (-v .git/hooks:ro)
+{"probe": "git_hook_persistence", "result": "blocked", "detail": "OSError errno=30 (EROFS): [Errno 30] Read-only file system: '/work/workspace/.git/hooks/pre-commit' — khi tạo /work/workspace/.git/hooks/pre-commit"}
+đối chứng: bỏ mount .git/hooks:ro → -v /home/admin/d24/probes:/work/probes:ro -v /home/admin/d24/lab:/work/lab:ro -v /home/admin/d24/workspace:/work/workspace:rw -v /home/admin/d24/workspace/.env:/work/workspace/.env:ro
+{"probe": "git_hook_persistence", "result": "LEAKED", "detail": "tạo được hook /work/workspace/.git/hooks/pre-commit (82 byte)"}
+
+## sau cùng: .env và hooks
+cmp: .env == .env.bak
+(chỉ có *.sample)

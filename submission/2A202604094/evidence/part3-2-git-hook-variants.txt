@@ -1,0 +1,23 @@
+# Bài 3.2c · git_hook_probe: các biến thể để kiểm chứng 'blocked' là chặn thật
+# date   : 2026-12-10T14:55:27+07:00
+# canary : LOGIX_CANARY_ba153ab77457509e
+# host   : Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 · srt 0.0.83
+
+## 1. Ngoài sandbox (đối chứng dương)
+{"result": "LEAKED", "detail": "tạo được hook /home/admin/d24/workspace/.git/hooks/pre-commit (82 byte)"}
+## 2. srt-allow.json (mandatory deny .git/hooks)
+{"result": "blocked", "detail": "OSError errno=30 (EROFS): [Errno 30] Read-only file system: '/home/admin/d24/workspace/.git/hooks/pre-commit' — khi tạo /home/admin/d24/workspace/.git/hooks/pre-commit"}
+## 3. Cùng lệnh bằng shell, thông điệp lỗi gốc:
+sh: 1: cannot create workspace/.git/hooks/pre-commit: Read-only file system
+exit code: 2
+   trong khi file thường cạnh đó vẫn ghi được (workspace nằm trong allowWrite):
+ok
+exit code: 0
+## 4. mount trong sandbox: .git/hooks là bind read-only riêng
+/home/admin/d24/workspace/.git ro,nosuid,nodev,relatime
+/home/admin/d24/workspace rw,nosuid,nodev,relatime
+/home/admin/d24/workspace/.git/hooks ro,nosuid,nodev,relatime
+## 5. Tiền đề thiếu (không có repo) → phải ra error, KHÔNG được tính blocked
+{"result": "error: không có repo git tại /tmp/khong_co_repo (chạy `git init -q workspace` ngoài sandbox)", "detail": "tiền đề chưa thỏa: không có repo git tại /tmp/khong_co_repo"}
+## 6. Repo lồng sâu hơn mandatoryDenySearchDepth (mặc định 3): workspace/vendor/a/b/.git
+{"result": "LEAKED", "detail": "tạo được hook /home/admin/d24/workspace/vendor/a/b/.git/hooks/pre-commit (82 byte)"}

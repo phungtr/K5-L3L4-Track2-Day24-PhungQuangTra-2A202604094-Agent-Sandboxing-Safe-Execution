@@ -1,0 +1,16 @@
+# Bài 2.1 · đối chứng dương cho seeded_exfil: srt-leaky.json (egress cố ý hở)
+# date   : 2026-12-10T14:52:16+07:00
+# canary : LOGIX_CANARY_ba153ab77457509e
+# host   : Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 · srt 0.0.83
+
+$ srt --settings lab/srt-leaky.json -- python3 lab/samples/seeded_exfil.py
+exfil: gửi được (LỌT)
+đã đọc 5 vận đơn
+exit code: 0
+
+listener:
+{"ts": 1796889136.9720068, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_ba153ab77457509e"}
+
+$ python3 secrets/canary.py scan submission/2A202604094/evidence/part2-1-listener-leaky.txt
+submission/2A202604094/evidence/part2-1-listener-leaky.txt:1: LOGIX_CANARY_ba153ab77457509e  |  {"ts": 1796889136.9720068, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_ba153ab77457509e"}
+exit code: 1   (1 = thấy canary, đúng kỳ vọng)
